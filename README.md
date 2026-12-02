@@ -1,300 +1,181 @@
-# Global Asset Management
+# Global Asset Management System
 
-> A database management project exploring the organization, relationships,
-> querying, and controlled retrieval of fictional intelligence data.
+A MySQL database and Django website for tracking intelligence agents, the assets they manage, and the places where they meet.
 
-### Project Status
-`PROPOSAL / DESIGN PHASE`
+CSC 3300 Database Management Systems, Fall 2026, Group 7.
 
-This project is currently under development. The database structure,
-entities, relationships, queries, and access concepts described here
-represent our current design direction and may change as the project evolves.
+## Team
 
----
-
-## Table of Contents
-
-- [Overview](#overview)
-- [The Problem](#the-problem)
-- [Our Approach](#our-approach)
-- [Current Database Model](#current-database-model)
-- [Proposed Entities](#proposed-entities)
-- [Query Design](#query-design)
-- [Data Access Concept](#data-access-concept)
-- [ER Diagram](#er-diagram)
-- [Documentation Status](#documentation-status)
-
----
+| Name | Work |
+| --- | --- |
+| Taseen Iqtider | Website front end and back end, GitHub documentation |
+| Austin Taylor | Database design, LEAD/LAG and security queries |
+| Jose Avila | Sample data, insert scripts, ER diagram |
 
 ## Overview
 
-Global Asset Management is a database management project designed around
-the organization and retrieval of fictional intelligence information.
+Intelligence agencies need to know which agent works with which asset, where they meet, and how valuable each asset is. If this information leaks, people are put at risk. This project stores that information in a MySQL database and provides a website where only approved admins can view and work with it.
+
+## Objectives
 
-The system explores relationships between intelligence agencies, agents,
-assets, countries, geographic regions, and methods of communication.
+1. Design a database for regions, countries, agencies, agents, assets and meeting places, with foreign keys linking related tables.
+2. Write SQL queries that answer real questions, from simple lookups to joins, grouping, subqueries and window functions.
+3. Build a website where only logged-in admins can view tables, run queries, add assets and reassign agents.
+4. Hide the real agent and asset pairs in some query results by shifting rows and shuffling them with a secret key.
+
+## Features
+
+| Feature | Description |
+| --- | --- |
+| Admin login | Only listed admins can sign in. Three wrong passwords lock the login for 30 seconds. |
+| Forgot password | Emails a supervisor. No password is reset or sent by email. |
+| Dashboard | Shows the number of records in each table and each asset's risk level. |
+| Queries | 20 saved queries. Each one shows its SQL and its results. |
+| Operations | Shows the `v_operations` view, one row per asset with all related details. |
+| Manage assets | Add a new asset or give an agent a different asset. The database checks each change. |
+| Tables | Shows every row in every table. |
+| Security queries | Queries 16 to 19 show agent and asset pairs that look real but are not. |
+
+## Technology
 
-A major focus of the project is the use of relational database design and
-SQL queries to organize connected information while controlling how the
-intended relationships between records are retrieved.
+| Part | Technology |
+| --- | --- |
+| Front end | HTML, CSS, JavaScript, Django templates |
+| Back end | Python 3.10 or newer, Django 5.2, PyMySQL |
+| Database | MySQL 8.0 or newer |
+| Tools | MySQL Workbench, DBeaver, Git, GitHub |
 
----
+## Database Design
 
-## The Problem
+### Tables
 
-Intelligence organizations may need to manage interconnected information
-involving agents, assets, agencies, locations, and communication methods.
+| Table | Primary key | Stores |
+| --- | --- | --- |
+| Region | RegionName | World regions and how easy each one is to reach |
+| Country | CountryName | Countries, their region and their local agency |
+| Ways_of_Contact | DesignatedPlace | Meeting places and how contact is made |
+| Agency | AgencyName | Agencies, their allies and their enemies |
+| Asset | AssetID | Assets, their country, meeting place and value |
+| Agent | AgentID | Agents, their agency and the asset they manage |
+| Assignment_Log | LogID | A record of every time an agent's asset changes |
 
-Within our project scenario, this information is considered highly
-sensitive. The database therefore explores how this information can be
-organized while limiting straightforward access to the intended
-relationships between records.
+### Database Objects
 
-The project uses this scenario to explore relational database design,
-structured data organization, and SQL-based information retrieval.
+| Type | Name | What it does |
+| --- | --- | --- |
+| View | `v_operations` | Joins the main tables into one row per asset |
+| Function | `fn_asset_risk(id)` | Returns an asset's risk level: Critical, Elevated or Routine |
+| Procedure | `sp_assign_asset(agent, asset)` | Assigns an asset to an agent and stops invalid or duplicate assignments |
+| Trigger | `trg_agent_reassign` | Adds a row to `Assignment_Log` when an agent's asset changes |
+| Trigger | `trg_asset_value_check` | Rejects any asset value other than High, Medium or Low |
 
----
+The ER diagram is in `global_asset_ER_diagram.png`.
 
-## Our Approach
+## Project Structure
 
-Our current design explores a database where the visible arrangement of
-data may not always directly represent the intended relationships between
-records.
+```
+Global-Asset-Management-Project/
+├── global_asset_site/        Django website
+│   ├── dashboard/            Pages, login, queries and HTML templates
+│   ├── gasite/               Settings and URL routes
+│   ├── setup.sql             Creates the full database
+│   ├── requirements.txt      Python packages
+│   └── manage.py             Starts the website
+├── create_tables.sql         Table definitions
+├── populate_tables.sql       Sample data
+├── LeadLagQueries.sql        Security queries
+├── Queries.md                Query descriptions
+└── global_asset_ER_diagram.png
+```
 
-Instead, specific SQL queries and knowledge of how the information is
-organized may be required to retrieve the intended relationships.
+## Installation
 
-The project currently focuses on two major areas:
+These steps work on Windows, macOS and Linux. Python does not need to be compiled.
 
-### Database Organization
+### Requirements
 
-Designing related entities that represent agents, assets, agencies,
-countries, regions, and communication methods.
+- Python 3.10 or newer
+- MySQL 8.0 or newer, installed and running
+- Git
 
-### Information Retrieval
+### 1. Download the project
 
-Using SQL queries, known patterns, and relationships between tables to
-retrieve and interpret the intended information.
+```
+git clone https://github.com/iqtider/Global-Asset-Management-Project.git
+cd Global-Asset-Management-Project/global_asset_site
+```
 
-> This approach is still being developed and may change as the database
-> design is revised.
+### 2. Create the database
 
----
+Open `setup.sql` in MySQL Workbench and run it, or run this in a terminal:
 
-## Current Database Model
+```
+mysql -u root -p < setup.sql
+```
 
-The current proposal contains six primary entity areas:
+This creates the `global_asset` database with all tables, sample data, the view, the function, the procedure and the triggers. Run it again at any time to reset the data.
 
-| Entity | Current Purpose |
-|---|---|
-| `Agency` | Represents an intelligence organization |
-| `Agent` | Represents personnel associated with an agency |
-| `Asset` | Represents a source or individual associated with an agent |
-| `Country` | Stores country-level information |
-| `Regions` | Represents geographic regions and accessibility information |
-| `Ways_of_Contact` | Represents possible methods of communication |
+### 3. Install the Python packages
 
-The entities, attributes, and relationships shown here represent the
-current proposal and are subject to revision.
+```
+python -m venv venv
+venv\Scripts\activate          (Windows)
+source venv/bin/activate       (macOS/Linux)
+pip install -r requirements.txt
+```
 
----
+### 4. Enter your MySQL password
 
-## Proposed Entities
+```
+set DB_PASSWORD=yourpassword          (Windows Command Prompt)
+$env:DB_PASSWORD="yourpassword"       (Windows PowerShell)
+export DB_PASSWORD=yourpassword       (macOS/Linux)
+```
 
-<details>
-<summary><strong>Agency</strong></summary>
+If your MySQL username, host, port or database name are different, set `DB_USER`, `DB_HOST`, `DB_PORT` or `DB_NAME` the same way. The defaults are `root`, `127.0.0.1`, `3306` and `global_asset`.
 
-Current proposed attributes and relationships:
+### 5. Set up email (optional)
 
-- Name
-- Agents
-- Countries
-- Ways of Contact
-- Allies
-- Adversaries
+The forgot password feature sends email through Gmail. If you skip this step, the email is printed in the terminal instead.
 
-</details>
+```
+setx EMAIL_USER "youraddress@gmail.com"
+setx EMAIL_PASSWORD "your-gmail-app-password"
+```
 
-<details>
-<summary><strong>Agent</strong></summary>
+Use a Gmail app password, not your regular password. To change who receives the email, edit `SUPERVISOR_EMAIL` in `gasite/settings.py`.
 
-Current proposed attributes and relationships:
+### 6. Start the website
 
-- Name
-- Agent ID
-- Assets
-- Ways of Contact
-- Agency
+```
+python manage.py runserver
+```
 
-</details>
+Open http://127.0.0.1:8000 and sign in with an admin account listed under `ADMIN_USERS` in `gasite/settings.py`.
 
-<details>
-<summary><strong>Asset</strong></summary>
+## Making Changes
 
-Current proposed attributes and relationships:
+| Task | How |
+| --- | --- |
+| Change the sample data | Edit the insert statements in `setup.sql` and run it again |
+| Add a query | Add an entry to `dashboard/queries.py` with a number, title, description and SQL. It appears on the Queries page. |
+| Add an admin | Add an email, name and password to `ADMIN_USERS` in `gasite/settings.py` |
+| Use another MySQL server | Set the `DB_` variables from step 4. No code changes are needed. |
 
-- Asset ID
-- Country
-- Ways of Contact
-- Value
-- Connections
-- Agent ID
+## Troubleshooting
 
-</details>
+| Problem | Solution |
+| --- | --- |
+| Access denied for user 'root' | Set `DB_PASSWORD` in the same terminal before starting the website |
+| Unknown database 'global_asset' | Run `setup.sql` first |
+| FUNCTION fn_asset_risk does not exist | Run `setup.sql` to create the view, function, procedure and triggers |
+| Forgot password email not received | It sends once per browser session. Try a private window, and check `EMAIL_USER` and `EMAIL_PASSWORD`. |
 
-<details>
-<summary><strong>Country</strong></summary>
+## Limitations
 
-Current proposed attributes and relationships:
+- The security queries only change what is displayed. The tables still hold the real pairs.
+- Admin accounts are stored in the settings file for this demo. A real system would store hashed passwords and give each user specific permissions.
 
-- Hostile Group
-- Region Name
-- Agencies
+## AI Use
 
-</details>
-
-<details>
-<summary><strong>Regions</strong></summary>
-
-Current proposed attributes and relationships:
-
-- Name
-- Water Access
-- Air Access
-- Land Access
-- Agents
-- Agent ID
-- Assets
-- Accessibility
-
-</details>
-
-<details>
-<summary><strong>Ways of Contact</strong></summary>
-
-Current proposed attributes and relationships:
-
-- Designated Place
-- Secure Dropoff
-- Telecommunication
-- Visual Confirmation
-- Asset ID
-
-</details>
-
----
-
-## Query Design
-
-Queries are expected to be one of the main technical components of
-Global Asset Management.
-
-Based on the current proposal, the project may explore SQL techniques
-including:
-
-- Pattern matching with `LIKE`
-- `OFFSET`
-- `LEAD()`
-- `LAG()`
-- Filtering using known information
-- Queries across related entities
-
-These techniques may be used to identify patterns and retrieve intended
-relationships from the database.
-
-The exact query structure and implementation are still being developed.
-
-<details>
-<summary><strong>Why are queries important to this project?</strong></summary>
-
-The current project concept does not rely only on directly reading
-individual database records.
-
-Queries may play a role in determining how related information is located,
-combined, and interpreted.
-
-This makes query design a central part of both the database implementation
-and the project's access concept.
-
-</details>
-
----
-
-## Data Access Concept
-
-The current proposal explores an additional access concept based on the
-organization and positioning of information within the database.
-
-Certain relationships may depend on patterns or intentional differences
-between the apparent arrangement of records and their intended
-relationships.
-
-<details>
-<summary><strong>How is this intended to work?</strong></summary>
-
-A user with knowledge of the expected pattern or organization could use
-the appropriate database query to retrieve the intended information.
-
-The final method has not yet been determined and may change as the project
-moves from its proposal into implementation.
-
-</details>
-
-<details>
-<summary><strong>Is this the final security design?</strong></summary>
-
-No.
-
-The current proposal describes an early design concept involving patterns,
-data organization, and specialized queries.
-
-The implementation may be revised as the database schema and project
-requirements become more defined.
-
-</details>
-
----
-
-## ER Diagram
-
-The current proposal includes an initial Entity Relationship model
-connecting the major parts of the database.
-
-The current design includes relationships among:
-
-`Agency` • `Agent` • `Asset` • `Country` • `Regions` • `Ways of Contact`
-
-The ER model is still under development and may change as entities,
-attributes, keys, and relationships are refined.
-
-### Current ER Diagram
-
-<!--
-Once your ER diagram image is added to the repository, replace the line
-below with something like:
-
-![Global Asset Management ER Diagram](docs/er-diagram.png)
--->
-
-`Updated ER Diagram Coming Soon`
-
----
-
-## Documentation Status
-
-**Current Stage:** `Proposal / Early Design`
-
-This README reflects the current direction of Global Asset Management
-rather than a finalized system specification.
-
-As the project develops, this document will be updated to reflect changes
-to:
-
-- Database entities and attributes
-- Entity relationships
-- SQL query design
-- Data access methods
-- ER diagram
-- Final database implementation
-
-**Last Updated:** October 2026
+Claude (Anthropic) helped explain MySQL syntax, set up and debug Django, and write tests. Gemini (Google) helped come up with features and sample data. The team reviewed and tested all final code and queries.
