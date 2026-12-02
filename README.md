@@ -2,8 +2,6 @@
 
 A MySQL database and Django website for tracking intelligence agents, the assets they manage, and the places where they meet.
 
-CSC 3300 Database Management Systems, Fall 2026, Group 7.
-
 ## Team
 
 | Name | Work |
@@ -75,16 +73,16 @@ The ER diagram is in `global_asset_ER_diagram.png`.
 
 ```
 Global-Asset-Management-Project/
-├── global_asset_site/        Django website
-│   ├── dashboard/            Pages, login, queries and HTML templates
-│   ├── gasite/               Settings and URL routes
-│   ├── setup.sql             Creates the full database
-│   ├── requirements.txt      Python packages
-│   └── manage.py             Starts the website
-├── create_tables.sql         Table definitions
-├── populate_tables.sql       Sample data
-├── LeadLagQueries.sql        Security queries
-├── Queries.md                Query descriptions
+├── global_asset_site/
+│   ├── dashboard/
+│   ├── gasite/
+│   ├── setup.sql
+│   ├── requirements.txt
+│   └── manage.py
+├── create_tables.sql
+├── populate_tables.sql
+├── LeadLagQueries.sql
+├── Queries.md
 └── global_asset_ER_diagram.png
 ```
 
@@ -134,18 +132,7 @@ export DB_PASSWORD=yourpassword       (macOS/Linux)
 
 If your MySQL username, host, port or database name are different, set `DB_USER`, `DB_HOST`, `DB_PORT` or `DB_NAME` the same way. The defaults are `root`, `127.0.0.1`, `3306` and `global_asset`.
 
-### 5. Set up email (optional)
-
-The forgot password feature sends email through Gmail. If you skip this step, the email is printed in the terminal instead.
-
-```
-setx EMAIL_USER "youraddress@gmail.com"
-setx EMAIL_PASSWORD "your-gmail-app-password"
-```
-
-Use a Gmail app password, not your regular password. To change who receives the email, edit `SUPERVISOR_EMAIL` in `gasite/settings.py`.
-
-### 6. Start the website
+### 5. Start the website
 
 ```
 python manage.py runserver
@@ -169,13 +156,3 @@ Open http://127.0.0.1:8000 and sign in with an admin account listed under `ADMIN
 | Access denied for user 'root' | Set `DB_PASSWORD` in the same terminal before starting the website |
 | Unknown database 'global_asset' | Run `setup.sql` first |
 | FUNCTION fn_asset_risk does not exist | Run `setup.sql` to create the view, function, procedure and triggers |
-| Forgot password email not received | It sends once per browser session. Try a private window, and check `EMAIL_USER` and `EMAIL_PASSWORD`. |
-
-## Limitations
-
-- The security queries only change what is displayed. The tables still hold the real pairs.
-- Admin accounts are stored in the settings file for this demo. A real system would store hashed passwords and give each user specific permissions.
-
-## AI Use
-
-Claude (Anthropic) helped explain MySQL syntax, set up and debug Django, and write tests. Gemini (Google) helped come up with features and sample data. The team reviewed and tested all final code and queries.
